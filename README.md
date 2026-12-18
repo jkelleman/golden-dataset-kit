@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.png" alt="Golden Dataset Kit banner: binary rubric and LLM-as-a-judge evaluation" width="100%"></p>
+<p align="center"><img src="assets/card.gif" alt="A test set for an AI grader. Shows whether an AI grader agrees with people before a team trusts its scores. Animation: Two grader bars stop at 80%, short of the 95% gate, then a yellow Not ready tag." width="100%"></p>
 
 # Golden Dataset Kit: LLM-as-a-Judge Evaluation for AI Customer Support Agents
 
