@@ -80,6 +80,8 @@ python score_judge.py ../data/sample_judge_predictions.jsonl
 
 That last result is the point of the kit: **a judge can look accurate overall while missing the failures that matter most.** For critical criteria, the release gate is fail recall, not agreement.
 
+Scoring requires exactly one `pass`, `fail`, or `na` prediction for every golden item and criterion. Missing, unknown, duplicate, or invalid predictions cause an error rather than a readiness result.
+
 ## Design decisions
 
 **Binary, not scales.** Pass/fail is faster, gets better agreement, and maps to the real question: would we ship this turn? Netflix's synopsis-evaluation team reported that switching raters from 1–4 scores to binary scores was one of the changes that improved agreement ([Netflix TechBlog](https://netflixtechblog.com/evaluating-netflix-show-synopses-with-llm-as-a-judge-6269251e6f28)).

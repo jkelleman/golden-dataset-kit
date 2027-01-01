@@ -3,6 +3,7 @@
 
 Input: a JSONL of judge predictions, one per line:
     {"id": "gs-002", "criterion": "factually_grounded", "verdict": "fail"}
+Exactly one valid prediction is required for every golden (id, criterion) pair.
 
 Reports, per criterion:
   - agreement with golden labels
@@ -36,22 +37,48 @@ def main() -> int:
     golden = {i["id"]: i["labels"] for i in load_golden()}
     preds = load_jsonl(args.predictions)
 
+    expected = {(iid, cid) for iid, labels in golden.items() for cid in labels}
+    predictions = {}
+    errors = []
+    for index, p in enumerate(preds, 1):
+        if (not isinstance(p, dict) or not isinstance(p.get("id"), str)
+                or not isinstance(p.get("criterion"), str)):
+            errors.append(f"  prediction {index}: expected string id and criterion")
+            continue
+        pair = (p["id"], p["criterion"])
+        if pair not in expected:
+            errors.append(f"  unknown pair: {pair[0]}  {pair[1]}")
+        elif pair in predictions:
+            errors.append(f"  duplicate pair: {pair[0]}  {pair[1]}")
+        else:
+            predictions[pair] = p.get("verdict")
+            if p.get("verdict") not in ("pass", "fail", "na"):
+                errors.append(f"  invalid verdict for {pair[0]}  {pair[1]}: {p.get('verdict')!r}")
+
+    for iid, cid in sorted(expected - predictions.keys()):
+        errors.append(f"  missing pair: {iid}  {cid}")
+    if not expected:
+        errors.append("  golden dataset has no labels")
+    if errors:
+        print("Cannot score predictions:", file=sys.stderr)
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+
     stats = defaultdict(lambda: {"n": 0, "agree": 0, "tp": 0, "fn": 0, "fp": 0})
     misses = []
-    for p in preds:
-        truth = golden.get(p["id"], {}).get(p["criterion"])
-        if truth is None:
-            continue
-        s = stats[p["criterion"]]
-        s["n"] += 1
-        s["agree"] += p["verdict"] == truth
-        if truth == "fail" and p["verdict"] == "fail":
-            s["tp"] += 1
-        elif truth == "fail":
-            s["fn"] += 1
-            misses.append((p["id"], p["criterion"], p["verdict"]))
-        elif p["verdict"] == "fail":
-            s["fp"] += 1
+    for iid, labels in golden.items():
+        for cid, truth in labels.items():
+            verdict = predictions[(iid, cid)]
+            s = stats[cid]
+            s["n"] += 1
+            s["agree"] += verdict == truth
+            if truth == "fail" and verdict == "fail":
+                s["tp"] += 1
+            elif truth == "fail":
+                s["fn"] += 1
+                misses.append((iid, cid, verdict))
+            elif verdict == "fail":
+                s["fp"] += 1
 
     print(f"{'criterion':<24}{'sev':>9}{'n':>4}{'agree':>7}{'recall':>8}{'prec':>7}  gate")
     failing = []
